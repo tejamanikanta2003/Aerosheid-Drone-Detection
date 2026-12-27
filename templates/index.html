@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aerosheid | Airport Airspace Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" defer></script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">AEROSHEID <span>●</span></a>
+      <div class="live"><span></span> SYSTEM ONLINE</div>
+      <button id="demo-button">Run demo detection</button>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">AIRPORT OPERATIONS / AIRSPACE SECURITY</p>
+          <h1>Airspace monitoring</h1>
+          <p class="muted">Multi-sensor drone detection, tracking &amp; threat assessment</p>
+        </div>
+        <div class="model-status"><b>VISION STACK</b><span>YOLOv8 · ResNet-50 · Isolation Forest</span></div>
+      </section>
+      <section class="summary">
+        <article><span>ACTIVE TRACKS</span><strong id="track-count">0</strong></article>
+        <article><span>HIGH THREAT</span><strong id="high-count" class="danger">0</strong></article>
+        <article><span>SENSOR INPUTS</span><strong>RGB · IR · RADAR · RF · ADS-B</strong></article>
+        <article><span>GEOFENCE</span><strong id="geofence-status">MONITORING</strong></article>
+      </section>
+      <section class="content-grid">
+        <article class="panel radar-panel">
+          <div class="panel-heading"><div><p class="eyebrow">LIVE AIRSPACE</p><h2>Radar overview</h2></div><span class="pill">GEOFENCE ACTIVE</span></div>
+          <div class="radar" id="radar">
+            <div class="radar-ring ring-one"></div><div class="radar-ring ring-two"></div><div class="radar-ring ring-three"></div>
+            <div class="crosshair"></div><span class="radar-center">AIRPORT</span>
+            <div id="radar-points"></div>
+          </div>
+          <div class="legend"><span>● Airport boundary</span><span>● Drone track</span><span>● Bird / unknown</span></div>
+        </article>
+        <article class="panel alerts-panel">
+          <div class="panel-heading"><div><p class="eyebrow">PRIORITY QUEUE</p><h2>Threat alerts</h2></div><span id="alert-count" class="pill">0 ALERTS</span></div>
+          <div id="alerts" class="alerts-empty">No active threats. Airspace is being monitored.</div>
+        </article>
+      </section>
+      <section class="panel table-panel">
+        <div class="panel-heading"><div><p class="eyebrow">SENSOR FUSION</p><h2>Detection monitoring</h2></div><span class="muted">Last 100 observations</span></div>
+        <div class="table-wrap"><table><thead><tr><th>TRACK</th><th>CLASSIFICATION</th><th>BEHAVIOR</th><th>POSITION / ZONE</th><th>RF · RADAR · ADS-B</th><th>THREAT</th></tr></thead><tbody id="detections"><tr><td colspan="6" class="empty">Waiting for sensor observations…</td></tr></tbody></table></div>
+      </section>
+      <footer>For operational research and monitoring. Validate sensor calibration and model weights before deployment.</footer>
+    </main>
+  </body>
+</html>
