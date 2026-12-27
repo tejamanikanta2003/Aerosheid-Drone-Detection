@@ -1,0 +1,354 @@
+# Airport Drone Threat Detection System - Configuration
+
+# ============================================================================
+# SYSTEM CONFIGURATION
+# ============================================================================
+system:
+  name: "Airport Drone Threat Detection System"
+  version: "1.0.0"
+  device: "cuda"  # cuda or cpu
+  num_workers: 4
+  mixed_precision: true
+  
+# ============================================================================
+# MODEL CONFIGURATION
+# ============================================================================
+models:
+  # YOLOv8 Detector
+  yolo:
+    type: "yolov8n"  # nano, small, medium, large, xlarge
+    pretrained: true
+    weights: "models/yolov8_detector_best.pt"
+    confidence_threshold: 0.5
+    iou_threshold: 0.45
+    input_size: 640
+    
+  # Drone/Bird Classifier
+  classifier:
+    type: "resnet50"
+    pretrained: true
+    weights: "models/drone_classifier_best.pth"
+    input_size: 224
+    confidence_threshold: 0.6
+    
+  # Drone Model Identifier
+  drone_model:
+    type: "resnet50"
+    pretrained: true
+    weights: "models/drone_model_classifier_best.pth"
+    input_size: 224
+    num_classes: 8
+    confidence_threshold: 0.65
+    
+  # Anomaly Detector
+  anomaly:
+    type: "isolation_forest"
+    weights: "models/anomaly_detector.pkl"
+    contamination: 0.1
+    n_estimators: 100
+
+# ============================================================================
+# DATA CONFIGURATION
+# ============================================================================
+data:
+  root_dir: "data/processed"
+  train_dir: "data/processed/train"
+  val_dir: "data/processed/val"
+  test_dir: "data/processed/test"
+  
+  # Image settings
+  image_size: 640
+  batch_size: 32
+  num_workers: 4
+  pin_memory: true
+  
+  # Augmentation
+  augmentation:
+    enabled: true
+    random_flip: 0.5
+    random_rotate: 15
+    color_jitter: 0.2
+    brightness: 0.3
+    contrast: 0.3
+    saturation: 0.3
+
+# ============================================================================
+# TRAINING CONFIGURATION
+# ============================================================================
+training:
+  yolo:
+    epochs: 100
+    batch_size: 32
+    learning_rate: 0.001
+    weight_decay: 0.0005
+    momentum: 0.9
+    patience: 20
+    warmup_epochs: 3
+    
+  classifier:
+    epochs: 50
+    batch_size: 64
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    patience: 10
+    
+  drone_model:
+    epochs: 50
+    batch_size: 64
+    learning_rate: 0.0001
+    weight_decay: 0.0001
+    patience: 10
+
+# ============================================================================
+# INFERENCE CONFIGURATION
+# ============================================================================
+inference:
+  # Video input
+  video_source: 0  # 0 for webcam, or path to video file
+  
+  # FPS and timing
+  target_fps: 30
+  frame_skip: 1  # Process every Nth frame
+  
+  # Confidence thresholds
+  detection_confidence: 0.5
+  classification_confidence: 0.6
+  anomaly_confidence: 0.65
+  
+  # Output
+  output_format: "json"  # json or csv
+  save_detections: true
+  save_visualizations: false
+
+# ============================================================================
+# THREAT ASSESSMENT CONFIGURATION
+# ============================================================================
+threat_assessment:
+  # Speed baselines (m/s)
+  speed_baselines:
+    bird:
+      mean: 7.5
+      max: 15.0
+    drone:
+      mean: 15.0
+      max: 45.0
+  
+  # Threat scoring weights (0-100)
+  weights:
+    object_type: 30  # Drone vs bird
+    speed: 25        # Velocity analysis
+    anomaly: 30      # Behavior anomaly
+    confidence: 15   # Classification confidence
+  
+  # Threat level thresholds
+  thresholds:
+    high: 70
+    medium: 40
+    low: 0
+  
+  # Zones
+  zones:
+    - "A1"  # Runway 1
+    - "A2"  # Runway 2
+    - "A3"  # Runway 3
+    - "B1"  # Terminal approach
+    - "B2"  # Terminal area
+    - "C1"  # Perimeter 1
+    - "C2"  # Perimeter 2
+
+# ============================================================================
+# THERMAL IMAGING CONFIGURATION
+# ============================================================================
+thermal:
+  enabled: true
+  input_type: "flir"  # flir, generic, radiometric
+  
+  # Thermal processing
+  enhancement: "clahe"  # contrast-limited adaptive histogram equalization
+  colormap: "jet"      # jet, hot, magma, inferno, viridis
+  
+  # Hotspot detection
+  threshold_percentile: 85
+  min_area: 50  # pixels
+  
+  # Temperature range
+  temp_min: -40  # Celsius
+  temp_max: 100  # Celsius
+
+# ============================================================================
+# DATABASE CONFIGURATION
+# ============================================================================
+database:
+  type: "sqlite"  # sqlite or postgresql
+  sqlite_path: "drone_detection.db"
+  
+  # PostgreSQL (if type: postgresql)
+  # postgresql:
+  #   host: "localhost"
+  #   port: 5432
+  #   user: "drone_user"
+  #   password: "secure_password"
+  #   database: "drone_detection"
+  
+  # Retention
+  retention_days: 30
+  auto_backup: true
+  backup_interval_hours: 6
+
+# ============================================================================
+# DASHBOARD CONFIGURATION
+# ============================================================================
+dashboard:
+  enabled: true
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+  
+  # WebSocket settings
+  websocket:
+    enabled: true
+    update_interval: 0.1  # seconds
+    max_connections: 50
+  
+  # Charts and visualization
+  charts:
+    speed_history_length: 40  # frames
+    threat_history_length: 60  # seconds
+    detection_buffer: 100     # max detections to show
+  
+  # Real-time settings
+  auto_refresh: 1000  # milliseconds
+  max_zoom: 5.0
+  min_zoom: 0.5
+
+# ============================================================================
+# LOGGING CONFIGURATION
+# ============================================================================
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # File logging
+  file_logging: true
+  log_file: "logs/system.log"
+  max_log_size: 10485760  # 10MB
+  backup_count: 5
+  
+  # Console logging
+  console_logging: true
+  console_level: "INFO"
+
+# ============================================================================
+# PERFORMANCE TUNING
+# ============================================================================
+performance:
+  # GPU memory
+  gpu_memory_fraction: 0.8
+  cuda_launch_blocking: false
+  
+  # CPU optimization
+  num_threads: 4
+  omp_num_threads: 4
+  
+  # Model optimization
+  quantization: false  # int8 quantization
+  pruning: false       # model pruning
+  onnx_export: false   # ONNX format conversion
+  
+  # Inference optimization
+  batch_inference: false
+  model_caching: true
+
+# ============================================================================
+# ALERT CONFIGURATION
+# ============================================================================
+alerts:
+  enabled: true
+  
+  # Alert rules
+  rules:
+    high_threat:
+      enabled: true
+      trigger: "threat_level == high"
+      action: "sound_alarm, log, email"
+      
+    anomaly_detected:
+      enabled: true
+      trigger: "anomaly == true"
+      action: "log, dashboard_highlight"
+      
+    high_speed:
+      enabled: true
+      trigger: "speed > 35"
+      action: "log, dashboard_alert"
+  
+  # Notification channels
+  notifications:
+    sound: true
+    dashboard: true
+    email: false
+    sms: false
+    slack: false
+
+# ============================================================================
+# API CONFIGURATION
+# ============================================================================
+api:
+  enabled: true
+  version: "v1"
+  
+  # Security
+  auth:
+    enabled: false
+    type: "api_key"  # api_key or bearer_token
+  
+  # Rate limiting
+  rate_limit:
+    enabled: false
+    requests_per_minute: 100
+
+# ============================================================================
+# ADVANCED SETTINGS
+# ============================================================================
+advanced:
+  # Multi-GPU training
+  distributed_training: false
+  num_gpus: 1
+  
+  # Model ensembling
+  ensemble_models: false
+  
+  # Calibration
+  temperature_scaling: true
+  confidence_calibration: true
+  
+  # Tracking
+  tracking:
+    enabled: true
+    algorithm: "kalman"  # kalman or centroid
+    max_age: 30  # frames
+    min_hits: 3  # frames to confirm
+  
+  # Post-processing
+  nms:
+    enabled: true
+    threshold: 0.45
+  soft_nms:
+    enabled: false
+    method: "linear"
+    sigma: 0.5
+
+# ============================================================================
+# EXPORT & DEPLOYMENT
+# ============================================================================
+export:
+  formats:
+    - "pytorch"
+    - "onnx"
+    - "tflite"
+  
+  # Model optimization for deployment
+  deploy_device: "cpu"  # cpu, edge, mobile
+  optimization_level: 2  # 0: none, 1: basic, 2: aggressive
+
+# End of configuration file
