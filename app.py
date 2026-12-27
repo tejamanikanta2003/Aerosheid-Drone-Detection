@@ -39,8 +39,8 @@ def create_app(pipeline=None):
             rgb_image = decode_image(observation.pop("rgb_image", None))
             thermal_image = decode_image(observation.pop("thermal_image", None))
             result = pipeline.process(observation, rgb_image, thermal_image)
-        except (ValueError, TypeError, KeyError, binascii.Error, UnidentifiedImageError) as exc:
-            return jsonify({"error": str(exc)}), 400
+        except (ValueError, TypeError, KeyError, binascii.Error, UnidentifiedImageError):
+            return jsonify({"error": "Invalid observation payload"}), 400
         with observations_lock:
             recent_observations.appendleft(result)
         socketio.emit("observation", result)
